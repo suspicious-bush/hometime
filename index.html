@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HomeTime club planner</title>
+<meta name="claude:search" content="HomeTime finds the club finish time that lets the most members get home by public transport. Set a club, add rough home areas, and a night map lights every neighborhood that can still get home. It suggests a better finish time from the real bus timetable, and also shows one student how late they can stay out.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>HomeTime</h1>
+  <p>Find the finish time that gets everyone home.</p>
+</header>
+
+<main>
+  <div class="tabs" role="group" aria-label="What to plan">
+    <button id="tabClub" aria-pressed="true">Plan a club</button>
+    <button id="tabStay" aria-pressed="false">My evening</button>
+  </div>
+
+  <section class="stage" aria-label="Map and result">
+    <div class="mapbox">
+      <canvas id="map" role="img" aria-label="Map of neighborhoods. Lit squares can still get home."></canvas>
+      <div class="zoom"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
+      <p class="key"><i class="lit"></i>can get home in time <i class="dim"></i>can’t</p>
+    </div>
+
+    <div class="panel">
+      <p id="answer" class="answer" aria-live="polite"></p>
+      <p id="answerMore" class="more"></p>
+      <label class="time" for="finish"><span id="finishLabel">Club finishes at</span><output id="finishOut" for="finish"></output></label>
+      <div class="sliderrow">
+        <button id="play" aria-label="Play the evening">Play</button>
+        <input id="finish" type="range" min="840" max="1380" step="5">
+      </div>
+      <div id="advice" class="advice"></div>
+      <div id="tools" class="tools"></div>
+    </div>
+  </section>
+
+  <section id="clubOnly">
+    <h2 id="barsTitle">Members home, by finish time</h2>
+    <div id="bars" class="bars"></div>
+    <div class="cols">
+      <div>
+        <h2>Members</h2>
+        <p class="note" id="exampleNote">These eight homes are examples, spread across the city. Add your own by tapping the map. Use a rough area, never an address.</p>
+        <ul id="members"></ul>
+        <button id="clear" class="quiet">Remove all homes</button>
+      </div>
+      <div>
+        <h2>Tell the group</h2>
+        <p id="message" class="message"></p>
+        <button id="copy">Copy message</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Settings</h2>
+    <div class="fields">
+      <label for="homeBy">Home by<input id="homeBy" type="time" step="300"></label>
+      <label for="walk">Longest walk, each time<select id="walk"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option></select></label>
+      <label for="pack">Time to pack up<select id="pack"><option value="0">None</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option></select></label>
+      <label for="spare">Spare time for delays<select id="spare"><option value="0">None</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></label>
+      <label for="begin">Club starts at<input id="begin" type="time" step="300"></label>
+      <label for="least">Shortest useful club<select id="least"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 hour 30</option></select></label>
+      <label for="shift">Finish can move by<select id="shift"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Use your own town</h2>
+    <p id="source"></p>
+    <p>Many transit agencies publish their timetable as a GTFS zip file. Download yours, then open it here. It is read on your device and is not uploaded.</p>
+    <div class="fields">
+      <label for="file">Timetable (.zip)<input id="file" type="file" accept=".zip,application/zip"></label>
+      <label for="date">Day<input id="date" type="date"></label>
+    </div>
+    <p id="fileStatus" role="status"></p>
+    <button id="reset" class="quiet" hidden>Go back to the example</button>
+  </section>
+
+  <section>
+    <h2>What this can’t tell you</h2>
+    <p>It uses the scheduled timetable, so check for delays before you travel. Walks are estimated from straight-line distance, not real streets, and it can’t judge whether a walk is safe after dark. It counts land near bus stops, not people. Homes stay in this browser tab.</p>
+  </section>
+</main>
+<script src="data/example.js"></script>
+<script src="engine.js"></script>
+<script src="gtfs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
