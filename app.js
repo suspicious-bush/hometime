@@ -72,7 +72,10 @@
     if (club) {
       const home = results.homes.filter(h => h.safe).length, door = results.door;
       $('answer').textContent = n ? `${home} of ${n} members can be home by ${clock(state.homeBy)}` : `${pct(results.area)} of the bus area can be home by ${clock(state.homeBy)}`;
-      $('answerMore').textContent = (door ? `To get ${door.count === 1 ? 'one person' : door.count + ' people'} home, leave by ${clock(door.time)}. ` : '') + `Starting near ${near(state.club)}.` + (n ? ` ${pct(results.area)} of the area near bus stops is still lit.` : ' Add homes to see your own members.');
+      
+    const withoutDelay = results.homes.filter(h => h.time <= state.homeBy).length;
+    const affected = withoutDelay - home;
+    $('answerMore').textContent = n ? `Without extra delay: ${withoutDelay}/${n}. With a ${state.spare}-minute delay: ${home}/${n}. Students affected: ${affected}.` : 'Add homes to compare delays.';
     } else {
       const l = results.leave;
       $('answer').textContent = l < 0 ? 'No journey found in the loaded timetable' : l < state.planned ? `Too late. You had to leave by ${clock(l)}` : `Leave by ${clock(l)}`;
