@@ -14,12 +14,18 @@
       [35.03252, -85.15423], [35.07439, -85.30838], [35.07352, -85.18836], [34.9841, -85.28679]].map(([lat, lon]) => ({ lat, lon })),
     me: { lat: 35.03252, lon: -85.15423 }, place: { lat: 35.02648, lon: -85.31099 }
   };
-  const LABELS = [['Downtown', 35.050, -85.309], ['Hixson', 35.128, -85.243], ['East Ridge', 34.997, -85.235], ['Hamilton Place', 35.040, -85.155], ['St. Elmo', 35.004, -85.330]];
-  const KEY = 'hometime-2';
-  let state = structuredClone(START), net, squares, segments, tool = 'home', files = null, custom = false, playing = 0, rows = [], best = null;
+  const CHATTANOOGA_LABELS = [['Downtown', 35.050, -85.309], ['Hixson', 35.128, -85.243], ['East Ridge', 34.997, -85.235], ['Hamilton Place', 35.040, -85.155], ['St. Elmo', 35.004, -85.330]];
+  const LONDON_START = { ...START, homeBy: 18.5 * 3600,
+    club: { lat: 51.4927, lon: -0.2238 },
+    homes: [[51.492,-.268],[51.513,-.302],[51.477,-.202],[51.465,-.216],[51.455,-.194],[51.494,-.143],[51.531,-.177],[51.514,-.194]].map(([lat,lon])=>({lat,lon})),
+    me: {lat:51.513,lon:-.302}, place: {lat:51.4927,lon:-.2238} };
+  const LONDON_LABELS = [['Ealing',51.516,-.30],['Chiswick',51.492,-.269],['Hammersmith',51.502,-.225],['Fulham',51.479,-.206],['Putney',51.462,-.225],['Wandsworth',51.448,-.189],['Kensington',51.502,-.179],['Chelsea',51.481,-.159],['Paddington',51.524,-.177],['Westminster',51.503,-.13],['Marylebone',51.534,-.15],['Acton',51.523,-.265]];
+  const KEY = 'hometime-3';
+  const fresh = c => structuredClone(c === 'london' ? LONDON_START : START);
+  let city = 'london', state = fresh(city), net, squares, segments, tool = 'home', files = null, custom = false, playing = 0, rows = [], best = null;
   let view = { zoom: 1, x: 0, y: 0 };
-  try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s) state = { ...state, ...s }; } catch {}
-  const save = () => { if (!custom) try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && ['london','chattanooga'].includes(s.city)) { city=s.city; state={...fresh(city),...s.state}; } } catch {}
+  const save = () => { if (!custom) try { sessionStorage.setItem(KEY, JSON.stringify({city,state})); } catch {} };
 
   function useFeed(feed) {
     net = Engine.buildNetwork(feed);
@@ -69,7 +75,7 @@
       $('answerMore').textContent = (door ? `To get ${door.count === 1 ? 'one person' : door.count + ' people'} home, leave by ${clock(door.time)}. ` : '') + `Starting near ${near(state.club)}.` + (n ? ` ${pct(results.area)} of the area near bus stops is still lit.` : ' Add homes to see your own members.');
     } else {
       const l = results.leave;
-      $('answer').textContent = l < 0 ? 'You can’t get home from there by bus tonight' : l < state.planned ? `Too late. You had to leave by ${clock(l)}` : `Leave by ${clock(l)}`;
+      $('answer').textContent = l < 0 ? 'No journey found in the loaded timetable' : l < state.planned ? `Too late. You had to leave by ${clock(l)}` : `Leave by ${clock(l)}`;
       $('answerMore').textContent = `To get from near ${near(state.place)} to near ${near(state.me)} by ${clock(state.homeBy)}. ${pct(results.area)} of the area near bus stops still has a way home.`;
     }
   }
@@ -91,7 +97,7 @@
     $('members').innerHTML = results.homes.map((h, i) => {
       const ok = h.safe, tight = !ok && h.time <= state.homeBy, some = h.time < Engine.INF;
       const steps = !h.trip ? '' : `<details><summary>Show the journey</summary><ol>${h.trip.legs.map(l => `<li>${esc(clock(l.dep))}: route ${esc(l.route)} from ${esc(tidy(net.stops[l.from].name))}, off at ${esc(tidy(net.stops[l.to].name))} at ${esc(clock(roundUp(l.arr)))}</li>`).join('') || '<li>Walk all the way</li>'}</ol></details>`;
-      return `<li><div class="who ${ok ? '' : 'no'}"><b>${i + 1}</b><div>Near ${esc(near(h))}<small>${ok ? 'Home in time' : tight ? `Too tight. A ${state.spare}-minute delay would strand them` : some ? 'Home too late' : 'No way home by bus. Needs a lift.'}</small></div><strong>${some ? esc(clock(roundUp(h.time))) : ''}</strong><button data-x="${i}" aria-label="Remove home ${i + 1}">×</button></div>${steps}</li>`;
+      return `<li><div class="who ${ok ? '' : 'no'}"><b>${i + 1}</b><div>Near ${esc(near(h))}<small>${ok ? 'Home in time' : tight ? `Too tight. A ${state.spare}-minute delay would strand them` : some ? 'Home too late' : 'No journey found in this timetable.'}</small></div><strong>${some ? esc(clock(roundUp(h.time))) : ''}</strong><button data-x="${i}" aria-label="Remove home ${i + 1}">×</button></div>${steps}</li>`;
     }).join('') || '<li>No homes yet. Tap the map to add one.</li>';
     message(now);
   }
@@ -102,7 +108,7 @@
     const lift = results.homes.filter(h => !h.safe).length;
     $('message').textContent = `Our club will finish at ${clock(state.planned)}` + (was ? ` instead of ${clock(was.clock)}` : '') +
       `. On the scheduled buses, ${now.home} of ${n} of us can be home by ${clock(state.homeBy)}` + (was && was.from.home < now.home ? `, up from ${was.from.home}` : '') + '.' +
-      (lift ? ` ${lift === 1 ? 'One person' : lift + ' people'} would still need a lift, so please say if you can share one.` : '');
+      (lift ? ` ${lift === 1 ? 'One person' : lift + ' people'} would still need another travel plan; please check the full network.` : '');
   }
   function showTools() {
     const t = state.mode === 'club' ? [['home', 'Add a home'], ['club', 'Move the club']] : [['place', 'Choose where I am'], ['me', 'Move my home']];
@@ -138,7 +144,7 @@
     g.strokeStyle = 'rgba(29,12,38,.55)'; g.lineWidth = Math.min(3, 1 + view.zoom * .4); g.beginPath();
     for (const [a, b] of segments) { const p = project(net.stops[a]), q = project(net.stops[b]); g.moveTo(...p); g.lineTo(...q); }
     g.stroke();
-    if (!custom) { g.font = '600 14px Overpass,sans-serif'; g.textAlign = 'center'; for (const [name, lat, lon] of LABELS) { const [x, y] = project({ lat, lon }); label(name, x, y); } }
+    if (!custom) { g.font = '600 14px Overpass,sans-serif'; g.textAlign = 'center'; for (const [name, lat, lon] of (city==='london' ? LONDON_LABELS : CHATTANOOGA_LABELS)) { const [x, y] = project({ lat, lon }); label(name, x, y); } }
     if (state.mode === 'club') { results.homes.forEach((p, i) => pin(p, i + 1, p.safe)); flag(state.club, 'Club'); }
     else { flag(state.me, 'Home'); flag(state.place, 'You'); }
   }
@@ -169,7 +175,9 @@
   canvas.addEventListener('pointercancel', e => fingers.delete(e.pointerId));
   canvas.addEventListener('pointerup', e => {
     if (!fingers.delete(e.pointerId) || moved > 8) return;
-    const p = unproject(e.offsetX, e.offsetY); applied = null;
+    const p = unproject(e.offsetX, e.offsetY);
+    if (!custom && city === 'london' && (p.lat < 51.435 || p.lat > 51.555 || p.lon < -0.315 || p.lon > -0.105)) { $('networkNote').textContent = 'Choose a location inside the west/central London pilot area.'; return; }
+    applied = null;
     if (tool === 'home') { if (state.example) { state.example = false; state.homes = []; } if (state.homes.length < 40) state.homes.push(p); }
     else state[tool] = p;
     update(true);
@@ -208,7 +216,7 @@
     say('Reading the timetable…'); await new Promise(r => setTimeout(r, 30));
     const feed = Gtfs.toFeed(files, date, Engine.metres);
     if (!feed.trips.length) throw new Error('No buses or trains run on that day. Try another date.');
-    const first = !custom; custom = true; useFeed(feed);
+    const first = !custom; custom = true; $('city').value='custom'; $('networkNote').textContent='Imported network · coverage depends on your timetable.'; useFeed(feed);
     if (first) { const mid = [...net.stops].sort((a, b) => a.lat - b.lat)[net.stops.length >> 1]; state = { ...state, club: { lat: mid.lat, lon: mid.lon }, place: { lat: mid.lat, lon: mid.lon }, me: { lat: net.stops[0].lat, lon: net.stops[0].lon }, homes: [], example: false }; }
     $('source').textContent = `Showing ${feed.agency || 'your timetable'}: ${feed.trips.length.toLocaleString()} trips on ${dash(date)}.`; $('reset').hidden = false;
     applied = null; update(true);
@@ -227,11 +235,18 @@
     } catch (err) { trouble(err); }
   };
   $('date').onchange = async e => { if (!files) return say('Choose a timetable file first.'); try { await openTown(e.target.value.replaceAll('-', '')); } catch (err) { trouble(err); } };
-  $('reset').onclick = () => { custom = false; files = null; state = structuredClone(START); $('file').value = ''; $('date').value = ''; say(''); start(); };
+  function chooseCity(next) {
+    stop(); custom=false; files=null; city=next; state=fresh(city); applied=null; tool='home';
+    $('file').value=''; $('date').value=''; say(''); start();
+  }
+  $('city').onchange = e => { if (e.target.value !== 'custom') chooseCity(e.target.value); };
+  $('reset').onclick = () => chooseCity(city);
 
   function start() {
-    $('source').textContent = 'The example uses the official CARTA bus timetable for Chattanooga, Tennessee, on Tuesday 12 January 2027.';
-    $('reset').hidden = true; useFeed(Gtfs.unpack(EXAMPLE)); fill(); update(true);
+    const london=city==='london'; $('city').value=city;
+    $('networkNote').textContent=london ? 'West/central London bus pilot · 12 January 2027 · 1 pm–midnight. No Tube or live delays.' : 'Chattanooga, Tennessee · original demonstration · 12 January 2027.';
+    $('source').textContent=london ? 'Real scheduled bus data from the Department for Transport Bus Open Data Service (26 December 2026 regional GTFS snapshot). West/central London pilot: 208 bus route labels and 3,321 stops, 13:00–24:00 on Tuesday 12 January 2027. Routes leaving the pilot area are clipped; other modes are excluded. UK Open Government Licence.' : 'The example uses the official CARTA bus timetable for Chattanooga, Tennessee, on Tuesday 12 January 2027.';
+    $('reset').hidden = true; useFeed(Gtfs.unpack(london ? LONDON : EXAMPLE)); fill(); update(true);
   }
   start();
   document.fonts?.ready.then(draw);

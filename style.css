@@ -32,3 +32,5 @@ details{margin-left:36px;font-size:15px}summary{cursor:pointer;color:var(--soft)
 [hidden]{display:none!important}
 @media(min-width:900px){.stage{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center}.mapbox{height:540px;margin:0;border-radius:12px}.cols{grid-template-columns:3fr 2fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.network-picker{display:flex;flex-wrap:wrap;align-items:end;gap:6px 18px;margin-bottom:16px}.network-picker label{display:grid;gap:4px;min-width:min(100%,320px);max-width:100%}.network-picker select{width:100%}.network-picker p{font-size:14px;color:var(--soft);margin:0;flex:1 1 210px}.network-picker strong{font-size:14px}.mapbox .key{font-size:12px;max-width:calc(100% - 68px)}

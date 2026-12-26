@@ -45,3 +45,13 @@ No live delays, no real street routes, and no judgment of whether a walk is safe
 
 ## AI use
 Claude helped research and choose the idea and wrote the first version of the code, tests and this README. ChatGPT helped with earlier project research and reviewed the first version, finding the map bug. *(Update this with what you changed, tested and learned.)*
+
+## London pilot (added 26 December 2026)
+
+London is now the default network, with the original Chattanooga example still available in the selector. London is **a west/central London scheduled bus pilot**, not a complete journey planner. The schematic map uses actual stop coordinates; the lines join stops, not street geometry. It does not include the Tube, trains, live delays, or trips outside the pilot boundary. The bounds are 51.435–51.555° N and −0.315–−0.105° E, with scheduled service from 13:00 to midnight local time on Tuesday 12 January 2027. The source is the [Department for Transport Bus Open Data Service regional London GTFS](https://data.bus-data.dft.gov.uk/timetable/download/gtfs-file/london/), snapshot 20261226_044907. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Attribution: Department for Transport Bus Open Data Service and contributing operators. The archive SHA-256 and exact extract coverage are recorded in `london.js` as `LONDON_META`.
+
+The compact extract contains 3,321 stops, 208 distinct bus route labels, and 473,499 scheduled connections. Trips are clipped into contiguous segments at the area/time boundaries rather than connecting across omitted stops. Rebuild with `python build-london.py <london-regional-GTFS.zip> 20270112` (use the same archive snapshot to reproduce the bundled data).
+
+The fictional Hammersmith group is spread over eight rough neighbourhood locations; the default 17:45 finish with an 18:30 arrival deadline allows 3 of 8 home with the configured five-minute packing time and five-minute buffer; the 17:20 recommendation allows 8 of 8 in the pilot model. This is not real participant research. Compare the full network with a real journey planner for actual travel.
+
+Run `node --test tests/engine.test.cjs test-london.cjs` for the routing and London tests. ChatGPT researched, extracted, implemented and tested the London pilot; no personal contribution by the entrant is claimed in this section.

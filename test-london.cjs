@@ -1,0 +1,15 @@
+const test=require('node:test'), assert=require('node:assert/strict');
+const E=require('./engine.js'),G=require('./gtfs.js');global.self=global;require('./london.js');
+const F=G.unpack(LONDON),N=E.buildNetwork(F), H=3600;
+const club={lat:51.4927,lon:-.2238};const homes=[[51.492,-.268],[51.513,-.302],[51.477,-.202],[51.465,-.216],[51.455,-.194],[51.494,-.143],[51.531,-.177],[51.514,-.194]].map(([lat,lon])=>({lat,lon}));
+const o={venue:club,homes,packUp:300,spare:300,maxWalk:900,homeBy:18.5*H};const planned=17.75*H;
+test('London source coverage and archive provenance',()=>{assert.equal(F.date,'20270112');assert.match(LONDON_META.sha256,/^[a-f0-9]{64}$/);assert.equal(F.stops.length,3321);assert.equal(F.routes.length,208);assert.equal(N.conns.length,473499)});
+test('every stop is within the disclosed geographic bounds',()=>{const [a,b,c,d]=LONDON_META.bounds;for(const p of F.stops) assert.ok(p.lat>=a&&p.lat<=b&&p.lon>=c&&p.lon<=d)});
+test('all scheduled connections are monotonic and within the stated afternoon',()=>{for(const c of N.conns){assert.ok(c.arr>=c.dep);assert.ok(c.dep>=13*H && c.arr<=24*H)}});
+test('all packed trip segments contain valid stops and route labels',()=>{for(const t of F.trips){assert.ok(t.stops.length>=2);assert.ok(F.routes[t.route]);assert.ok(t.stops.every(i=>i>=0&&i<F.stops.length));assert.equal(t.stops.length,t.arr.length);assert.equal(t.arr.length,t.dep.length)}});
+test('default London example: three of eight can get home',()=>{assert.equal(E.scoreFinish(N,o,planned).home,3)});
+test('recommended time 17:20 reaches eight of eight with buffer',()=>{const r=E.recommend(E.compareFinishTimes(N,o,planned-H,planned+H,300),planned,1800,false,17.25*H);assert.equal(r.finish,17*H+20*60);assert.equal(r.home,8)});
+test('a stricter packing delay never improves the same finish time',()=>{assert.ok(E.scoreFinish(N,{...o,packUp:900},planned).home<=E.scoreFinish(N,o,planned).home)});
+test('forward and reverse scans agree for demo destinations and multiple deadlines',()=>{for(const home of homes)for(const by of [18*H,18.5*H,19*H]){const last=E.leaveBy(N,E.latestLeave(N,home,by,900),club);if(last>13*H&&last<24*H){assert.ok(E.arriveAt(N,E.goingHome(N,club,last,900),home).time<=by);assert.ok(E.arriveAt(N,E.goingHome(N,club,last+1,900),home).time>by)}}});
+test('every home recommendation at 17:20 has an actual route or walk',()=>{const t=17*H+30*60, scan=E.goingHome(N,club,t,900);for(const home of homes){const j=E.journey(N,scan,home);assert.ok(j && j.arrive<=o.homeBy);let prev=null;for(const leg of j.legs){let at=N.stops[leg.from];let walk=E.walkSeconds(E.metres((prev?N.stops[prev.to]:club).lat,(prev?N.stops[prev.to]:club).lon,at.lat,at.lon));assert.ok(leg.dep>=(prev?prev.arr+E.CHANGE_TIME:t)+walk);assert.ok(leg.arr>=leg.dep);prev=leg}}});
+test('London map has no false dark reachable squares',()=>{const sq=E.makeSquares(N,300,900), scan=E.goingHome(N,club,17.75*H+600,900);for(const q of sq){const slack=o.homeBy-E.arriveAt(N,scan,q,q.near).time;assert.equal(E.glow(slack,5400)>=0,slack>=0)}});

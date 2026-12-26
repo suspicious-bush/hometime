@@ -15,6 +15,10 @@
 </header>
 
 <main>
+  <div class="network-picker">
+    <label for="city"><strong>Transport network</strong><select id="city"><option value="london">London · West &amp; Central (bus pilot)</option><option value="chattanooga">Chattanooga · original demo</option><option value="custom" disabled>Imported timetable</option></select></label>
+    <p id="networkNote" role="status"></p>
+  </div>
   <div class="tabs" role="group" aria-label="What to plan">
     <button id="tabClub" aria-pressed="true">Plan a club</button>
     <button id="tabStay" aria-pressed="false">My evening</button>
@@ -22,7 +26,7 @@
 
   <section class="stage" aria-label="Map and result">
     <div class="mapbox">
-      <canvas id="map" role="img" aria-label="Map of neighborhoods. Lit squares can still get home."></canvas>
+      <canvas id="map" role="img" aria-label="Geographic bus network map showing scheduled reachability, not street directions."></canvas>
       <div class="zoom"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
       <p class="key"><i class="lit"></i>can get home in time <i class="dim"></i>can’t</p>
     </div>
@@ -46,7 +50,7 @@
     <div class="cols">
       <div>
         <h2>Members</h2>
-        <p class="note" id="exampleNote">These eight homes are examples, spread across the city. Add your own by tapping the map. Use a rough area, never an address.</p>
+        <p class="note" id="exampleNote">These eight homes are fictional examples. Tap the map to replace them with your own rough home areas, never exact addresses.</p>
         <ul id="members"></ul>
         <button id="clear" class="quiet">Remove all homes</button>
       </div>
@@ -89,6 +93,7 @@
   </section>
 </main>
 <script src="data/example.js"></script>
+<script src="london.js"></script>
 <script src="engine.js"></script>
 <script src="gtfs.js"></script>
 <script src="app.js"></script>
